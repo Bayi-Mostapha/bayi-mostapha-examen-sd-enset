@@ -1,17 +1,18 @@
 # Bank POC — Bénéficiaires & Virements (Spring Cloud + Axon + Spring AI MCP)
 
-Distributed banking proof-of-concept: CQRS/event sourcing with Axon Server, service discovery and
-configuration, an API gateway, a chat assistant over MCP tools, and a React frontend.
+Preuve de concept bancaire distribuée : CQRS / event sourcing avec Axon Server, découverte de
+services et configuration centralisée, une passerelle API, un assistant conversationnel qui
+manipule les services via des outils MCP, et un frontend React.
 
-## Start the whole stack
+## Démarrage de la plateforme complète
 
 ```bash
-cp .env.example .env      # optional: no secret required, the chatbot runs in OFFLINE mode
+cp .env.example .env      # facultatif : aucun secret n'est requis, le chatbot démarre en mode OFFLINE
 docker compose up -d --build
-docker compose ps         # wait until every service is "healthy" (about 90 s)
+docker compose ps         # attendre que tous les services soient "healthy" (environ 90 s)
 ```
 
-Stop without losing Axon data (never use `down -v`):
+Arrêt **sans perdre les données Axon** (ne jamais utiliser `down -v`) :
 
 ```bash
 docker compose down
@@ -19,20 +20,20 @@ docker compose down
 
 ## URLs
 
-| Component | URL |
+| Composant | URL |
 | --- | --- |
 | Frontend (React, nginx) | http://localhost:3000 |
-| Gateway | http://localhost:8080 |
-| Eureka dashboard | http://localhost:8761 |
+| Passerelle (gateway) | http://localhost:8080 |
+| Tableau de bord Eureka | http://localhost:8761 |
 | Config Server | http://localhost:8888 |
-| Axon dashboard | http://localhost:8024 |
-| Beneficiary service | http://localhost:8081 |
-| Transfer service | http://localhost:8082 |
-| Chat-bot service | http://localhost:8083 |
+| Tableau de bord Axon | http://localhost:8024 |
+| Service bénéficiaires | http://localhost:8081 |
+| Service virements | http://localhost:8082 |
+| Service chatbot | http://localhost:8083 |
 
-## Main workflows
+## Principaux scénarios
 
-Beneficiaries (through the gateway):
+### Bénéficiaires (via la passerelle)
 
 ```bash
 curl -X POST http://localhost:8080/api/beneficiaries -H 'Content-Type: application/json' \
@@ -40,9 +41,9 @@ curl -X POST http://localhost:8080/api/beneficiaries -H 'Content-Type: applicati
 curl http://localhost:8080/api/beneficiaries
 ```
 
-`personType` accepts `PHYSICAL` or `MORAL`. An invalid RIB / missing field returns `400`.
+`personType` accepte `PHYSICAL` ou `MORAL`. Un RIB invalide ou un champ manquant renvoie `400`.
 
-Transfers:
+### Virements
 
 ```bash
 curl -X POST http://localhost:8080/api/transfers -H 'Content-Type: application/json' \
@@ -52,9 +53,9 @@ curl -X POST http://localhost:8080/api/transfers/<id>/reject -H 'Content-Type: a
 curl http://localhost:8080/api/transfers
 ```
 
-An amount above the available balance is refused with `422 Unprocessable Entity`.
+Un montant supérieur au solde disponible est refusé avec `422 Unprocessable Entity`.
 
-Chat assistant (MCP tools over SSE):
+### Assistant conversationnel (outils MCP en SSE)
 
 ```bash
 curl http://localhost:8080/api/chat/tools
@@ -62,11 +63,12 @@ curl -X POST http://localhost:8080/api/chat -H 'Content-Type: application/json' 
   -d '{"message":"combien de virements en attente ?"}'
 ```
 
-The assistant runs in `OFFLINE` mode (deterministic routing, real MCP calls) unless `LLM_API_KEY`
-is set in `.env`, in which case it uses the OpenAI-compatible `LLM_BASE_URL`/`LLM_MODEL`. If the
-provider is unreachable the request falls back to the offline answer.
+L'assistant fonctionne en mode `OFFLINE` (routage déterministe, vrais appels MCP) sauf si
+`LLM_API_KEY` est renseignée dans `.env` : il utilise alors l'API compatible OpenAI définie par
+`LLM_BASE_URL` / `LLM_MODEL`. Si le fournisseur est injoignable, la requête retombe sur la réponse
+hors ligne.
 
-## Ports already in use?
+## Port 8080 déjà utilisé ?
 
-The gateway publishes host port `8080`. If another process holds it, change the gateway mapping in
-`docker-compose.yml` (`"18080:8080"`) and set the frontend proxy accordingly.
+La passerelle publie le port hôte `8080`. Si un autre processus l'occupe, modifiez le mapping de la
+passerelle dans `docker-compose.yml` (par exemple `"18080:8080"`) et adaptez le proxy du frontend.
