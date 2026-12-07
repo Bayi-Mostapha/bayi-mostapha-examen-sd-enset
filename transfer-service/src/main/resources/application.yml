@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: transfer-service
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://config-service:8888}"
+  cloud:
+    config:
+      fail-fast: false
+  datasource:
+    url: "jdbc:h2:mem:transferdb"
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+  ai:
+    mcp:
+      server:
+        name: transfer-mcp
+        type: SYNC
+        sse-message-endpoint: /mcp/message
+server:
+  port: "${SERVER_PORT:8082}"
+eureka:
+  client:
+    service-url:
+      defaultZone: "${EUREKA_URL:http://discovery-service:8761/eureka}"
+  instance:
+    prefer-ip-address: true
+axon:
+  axonserver:
+    servers: "${AXON_SERVER:axon-server:8124}"
+  serializer:
+    general: jackson
+    events: jackson
+    messages: jackson
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info"
