@@ -76,8 +76,10 @@ public class BeneficiaryRestController {
 
     @GetMapping
     public ResponseEntity<List<BeneficiaryDto>> getAll() {
-        List<BeneficiaryDto> list = queryGateway.query(new GetAllBeneficiariesQuery(), ResponseTypes.multipleInstancesOf(BeneficiaryDto.class)).join();
-        return ResponseEntity.ok(list);
+        ma.enset.poc.beneficiary.query.BeneficiaryListResponse result = queryGateway
+                .query(new GetAllBeneficiariesQuery(), ResponseTypes.instanceOf(ma.enset.poc.beneficiary.query.BeneficiaryListResponse.class))
+                .join();
+        return ResponseEntity.ok(result.getItems());
     }
 
     @GetMapping("/{id}")

@@ -27,8 +27,15 @@ public class ChatService {
             conversationId = UUID.randomUUID().toString();
         }
         String trimmed = message.trim();
-        return llmChatService.enabled()
-                ? llmChatService.chat(trimmed, conversationId)
-                : offlineRouter.route(trimmed, conversationId);
+        if (!llmChatService.enabled()) {
+            return offlineRouter.route(trimmed, conversationId);
+        }
+        try {
+            return llmChatService.chat(trimmed, conversationId);
+        } catch (Exception ex) {
+            // The configured LLM provider is unreachable or rejected the call:
+            // keep the assistant usable by answering from the MCP tools (OFFLINE mode).
+            return offlineRouter.route(trimmed, conversationId);
+        }
     }
 }

@@ -39,7 +39,8 @@ public class OfflineRouter {
         String normalized = normalize(message);
         List<String> toolsUsed = new ArrayList<>();
 
-        if (normalized.contains("beneficiar")) {
+        // "bénéficiaire(s)" normalizes to "beneficiaire(s)" — not "beneficiar".
+        if (normalized.contains("benefici")) {
             return answer(conversationId, toolsUsed, "list_beneficiaries", Map.of(), this::describeBeneficiaries);
         }
         if (normalized.contains("virement") || normalized.contains("transfer")) {

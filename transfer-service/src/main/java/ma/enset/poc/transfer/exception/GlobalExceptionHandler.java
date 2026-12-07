@@ -75,14 +75,42 @@ public class GlobalExceptionHandler {
         if (message == null || message.isBlank()) {
             message = "Unexpected error";
         }
+        if (message.toLowerCase().contains("insufficient balance")) {
+            Map<String, Object> body = new HashMap<>();
+            body.put("timestamp", Instant.now().toString());
+            body.put("status", 422);
+            body.put("error", "Unprocessable Entity");
+            body.put("message", "Insufficient balance");
+            return ResponseEntity.status(422).body(body);
+        }
         return build(HttpStatus.BAD_REQUEST, message);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleOther(Exception ex) {
+        // Axon wraps remote command handler failures (e.g. AxonServerRemoteCommandHandlingException),
+        // so the domain exception is recovered from the cause chain or the message text.
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof InsufficientBalanceException) {
+                Map<String, Object> body = new HashMap<>();
+                body.put("timestamp", Instant.now().toString());
+                body.put("status", 422);
+                body.put("error", "Unprocessable Entity");
+                body.put("message", cause.getMessage());
+                return ResponseEntity.status(422).body(body);
+            }
+        }
         String message = ex.getMessage();
         if (message == null || message.isBlank()) {
             message = "Unexpected error";
+        }
+        if (message.toLowerCase().contains("insufficient balance")) {
+            Map<String, Object> body = new HashMap<>();
+            body.put("timestamp", Instant.now().toString());
+            body.put("status", 422);
+            body.put("error", "Unprocessable Entity");
+            body.put("message", "Insufficient balance");
+            return ResponseEntity.status(422).body(body);
         }
         return build(HttpStatus.BAD_REQUEST, message);
     }

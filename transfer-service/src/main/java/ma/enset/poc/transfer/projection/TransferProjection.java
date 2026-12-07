@@ -8,6 +8,7 @@ import ma.enset.poc.transfer.event.TransferExecutedEvent;
 import ma.enset.poc.transfer.event.TransferRejectedEvent;
 import ma.enset.poc.transfer.exception.NotFoundException;
 import ma.enset.poc.transfer.query.GetTransferByIdQuery;
+import ma.enset.poc.transfer.query.TransferListResponse;
 import ma.enset.poc.transfer.query.GetTransfersQuery;
 import ma.enset.poc.transfer.rest.TransferDto;
 import org.axonframework.eventhandling.EventHandler;
@@ -73,7 +74,7 @@ public class TransferProjection {
     }
 
     @QueryHandler
-    public List<TransferDto> handle(GetTransfersQuery query) {
+    public TransferListResponse handle(GetTransfersQuery query) {
         List<TransferEntity> all;
         if (query.getStatus() != null && query.getBeneficiaryId() != null) {
             all = repository.findByStatusAndBeneficiaryId(query.getStatus(), query.getBeneficiaryId());
@@ -84,7 +85,7 @@ public class TransferProjection {
         } else {
             all = repository.findAll();
         }
-        return all.stream().map(this::toDto).collect(Collectors.toList());
+        return new TransferListResponse(all.stream().map(this::toDto).collect(Collectors.toList()));
     }
 
     @QueryHandler

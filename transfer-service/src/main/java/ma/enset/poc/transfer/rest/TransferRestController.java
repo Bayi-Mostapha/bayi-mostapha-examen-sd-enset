@@ -82,8 +82,10 @@ public class TransferRestController {
     @GetMapping
     public ResponseEntity<List<TransferDto>> getAll(@RequestParam(required = false) String status,
                                                      @RequestParam(required = false) String beneficiaryId) {
-        List<TransferDto> list = queryGateway.query(new GetTransfersQuery(status, beneficiaryId), ResponseTypes.multipleInstancesOf(TransferDto.class)).join();
-        return ResponseEntity.ok(list);
+        ma.enset.poc.transfer.query.TransferListResponse result = queryGateway
+                .query(new GetTransfersQuery(status, beneficiaryId), ResponseTypes.instanceOf(ma.enset.poc.transfer.query.TransferListResponse.class))
+                .join();
+        return ResponseEntity.ok(result.getItems());
     }
 
     @GetMapping("/{id}")

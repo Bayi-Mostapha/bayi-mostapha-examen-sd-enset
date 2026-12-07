@@ -5,6 +5,7 @@ import ma.enset.poc.beneficiary.event.BeneficiaryDeletedEvent;
 import ma.enset.poc.beneficiary.event.BeneficiaryUpdatedEvent;
 import ma.enset.poc.beneficiary.exception.ConflictException;
 import ma.enset.poc.beneficiary.exception.NotFoundException;
+import ma.enset.poc.beneficiary.query.BeneficiaryListResponse;
 import ma.enset.poc.beneficiary.query.GetAllBeneficiariesQuery;
 import ma.enset.poc.beneficiary.query.GetBeneficiaryByIdQuery;
 import ma.enset.poc.beneficiary.rest.BeneficiaryDto;
@@ -67,10 +68,10 @@ public class BeneficiaryProjection {
     }
 
     @QueryHandler
-    public List<BeneficiaryDto> handle(GetAllBeneficiariesQuery query) {
-        return repository.findByDeletedFalse().stream()
+    public BeneficiaryListResponse handle(GetAllBeneficiariesQuery query) {
+        return new BeneficiaryListResponse(repository.findByDeletedFalse().stream()
                 .map(this::toDto)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
     }
 
     @QueryHandler
