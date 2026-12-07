@@ -1,0 +1,12 @@
+target/
+node_modules/
+dist/
+.env
+.idea/
+.vscode/
+*.iml
+*.log
+hs_err_pid*
+.DS_Store
+contracts/
+handoff/

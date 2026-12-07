@@ -1,0 +1,104 @@
+name: bank-poc
+
+x-java-env: &java-env
+  JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xmx320m"
+  EUREKA_URL: http://discovery-service:8761/eureka
+  CONFIG_SERVER_URL: http://config-service:8888
+
+x-hc: &hc
+  interval: 10s
+  timeout: 5s
+  retries: 18
+  start_period: 40s
+
+services:
+  axon-server:
+    image: axoniq/axonserver:latest-jdk-21
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+      AXONIQ_AXONSERVER_DEVMODE_ENABLED: "true"
+    ports: ["8024:8024", "8124:8124"]
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+    restart: unless-stopped
+
+  config-service:
+    build: { context: ., dockerfile: config-service/Dockerfile }
+    image: bank-poc/config-service
+    environment: { <<: *java-env, SERVER_PORT: "8888" }
+    ports: ["8888:8888"]
+    healthcheck: { <<: *hc, test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8888/actuator/health"] }
+
+  discovery-service:
+    build: { context: ., dockerfile: discovery-service/Dockerfile }
+    image: bank-poc/discovery-service
+    environment: { <<: *java-env, SERVER_PORT: "8761" }
+    ports: ["8761:8761"]
+    depends_on: { config-service: { condition: service_healthy } }
+    healthcheck: { <<: *hc, test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8761/actuator/health"] }
+
+  beneficiary-service:
+    build: { context: ., dockerfile: beneficiary-service/Dockerfile }
+    image: bank-poc/beneficiary-service
+    environment: { <<: *java-env, SERVER_PORT: "8081", AXON_SERVER: "axon-server:8124" }
+    ports: ["8081:8081"]
+    depends_on:
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      axon-server: { condition: service_started }
+    restart: on-failure
+    healthcheck: { <<: *hc, test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"] }
+
+  transfer-service:
+    build: { context: ., dockerfile: transfer-service/Dockerfile }
+    image: bank-poc/transfer-service
+    environment: { <<: *java-env, SERVER_PORT: "8082", AXON_SERVER: "axon-server:8124" }
+    ports: ["8082:8082"]
+    depends_on:
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      axon-server: { condition: service_started }
+    restart: on-failure
+    healthcheck: { <<: *hc, test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8082/actuator/health"] }
+
+  chat-bot-service:
+    build: { context: ., dockerfile: chat-bot-service/Dockerfile }
+    image: bank-poc/chat-bot-service
+    environment:
+      <<: *java-env
+      SERVER_PORT: "8083"
+      BENEFICIARY_MCP_URL: http://beneficiary-service:8081
+      TRANSFER_MCP_URL: http://transfer-service:8082
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai}
+      LLM_COMPLETIONS_PATH: ${LLM_COMPLETIONS_PATH:-/v1/chat/completions}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-llama-3.3-70b-versatile}
+    ports: ["8083:8083"]
+    depends_on:
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+    restart: on-failure
+    healthcheck: { <<: *hc, test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8083/actuator/health"] }
+
+  gateway-service:
+    build: { context: ., dockerfile: gateway-service/Dockerfile }
+    image: bank-poc/gateway-service
+    environment: { <<: *java-env, SERVER_PORT: "8080" }
+    ports: ["8080:8080"]
+    depends_on:
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+    restart: on-failure
+    healthcheck: { <<: *hc, test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"] }
+
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    image: bank-poc/frontend
+    ports: ["3000:80"]
+    depends_on: { gateway-service: { condition: service_healthy } }
+    healthcheck: { <<: *hc, test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"] }
+
+volumes:
+  axon-data:
+  axon-events:
