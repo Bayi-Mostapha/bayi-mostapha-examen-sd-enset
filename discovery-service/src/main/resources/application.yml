@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: discovery-service
+
+server:
+  port: "${SERVER_PORT:8761}"
+
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: "${EUREKA_URL:http://discovery-service:8761/eureka}"
+  instance:
+    prefer-ip-address: true
+  server:
+    enable-self-preservation: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info"
