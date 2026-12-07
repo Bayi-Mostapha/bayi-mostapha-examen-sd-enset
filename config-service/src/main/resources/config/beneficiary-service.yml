@@ -1,0 +1,7 @@
+info:
+  app:
+    name: beneficiary-service
+    owner: A
+
+app:
+  config-source: config-server

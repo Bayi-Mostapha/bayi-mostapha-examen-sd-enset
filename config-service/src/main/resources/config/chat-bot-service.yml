@@ -1,0 +1,14 @@
+info:
+  app:
+    name: chat-bot-service
+    owner: B
+    description: "MCP tool calling chatbot over the bank read models"
+
+app:
+  config-source: config-server
+
+bank:
+  chatbot:
+    mcp:
+      connect-timeout-ms: 2500
+      request-timeout-seconds: 30

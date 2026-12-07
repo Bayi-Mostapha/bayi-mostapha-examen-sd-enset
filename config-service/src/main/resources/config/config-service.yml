@@ -1,0 +1,5 @@
+info:
+  app:
+    name: config-service
+    owner: B
+    description: "Native Spring Cloud Config server"

@@ -1,0 +1,5 @@
+info:
+  app:
+    name: discovery-service
+    owner: B
+    description: "Standalone Eureka registry"

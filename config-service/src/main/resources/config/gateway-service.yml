@@ -1,0 +1,12 @@
+info:
+  app:
+    name: gateway-service
+    owner: B
+    description: "Spring Cloud Gateway in front of the bank POC services"
+
+app:
+  config-source: config-server
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

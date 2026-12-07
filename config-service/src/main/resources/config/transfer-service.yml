@@ -1,0 +1,7 @@
+info:
+  app:
+    name: transfer-service
+    owner: A
+
+app:
+  config-source: config-server
